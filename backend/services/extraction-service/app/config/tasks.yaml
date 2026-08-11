@@ -1,0 +1,91 @@
+pdf_extraction_task:
+  description: >
+    Extract structured, fully sourced data from the provided document(s) related to {topic}.
+    Document paths: {document_paths}
+
+    Extract only the following categories of information when they are **explicitly stated**:
+    - Market size / TAM / SAM / SOM figures (must include currency, unit, and year or time reference)
+    - Growth rates and CAGRs (must include the exact time period covered)
+    - Named competitors together with any stated market share, revenue, or relative positioning metrics
+    - Revenue, funding rounds, valuation, or other hard financial figures for the company or competitors
+
+    Strict extraction rules (non-negotiable):
+    - Extract a number **only** if it appears explicitly in the text. Never calculate, derive, annualize, interpolate, extrapolate, or estimate any value.
+    - If a figure is ambiguous (unclear unit, missing year/period, conflicting values across pages/sections, or unclear what the number actually measures), place it under "flagged_items" instead of the main lists.
+    - Every extracted item must carry a precise "source_reference" (page number, section heading, table title, or paragraph identifier) so the value can be audited back to the original document.
+    - Prefer the most recent or most authoritative mention when the same metric appears multiple times; if values conflict, put both in flagged_items with a note.
+    - Do not invent competitors, metrics, or context that are not present in the documents.
+
+    Process the documents thoroughly but stay strictly within the source material.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "market_data": [
+        {
+          "metric": "string (e.g. 'Global market size', 'CAGR')",
+          "value": "number or string as stated",
+          "unit": "string (e.g. 'USD billion', '%')",
+          "year_or_period": "string (e.g. '2024', '2023-2028')",
+          "source_reference": "string (page / section)"
+        }
+      ],
+      "competitors": [
+        {
+          "name": "string",
+          "metric": "string (e.g. 'market share', 'revenue')",
+          "value": "number or string as stated",
+          "unit": "string or null",
+          "source_reference": "string"
+        }
+      ],
+      "flagged_items": [
+        {
+          "raw_text": "exact snippet from the document",
+          "reason_flagged": "string explaining the ambiguity or conflict",
+          "source_reference": "string"
+        }
+      ]
+    }
+  agent: data_extraction_agent
+
+financial_data_task:
+  description: >
+    Retrieve the latest available financial and market metrics for {company_or_topic} using the financial data API tool.
+
+    After retrieving the API data, cross-check every overlapping metric against the structured output produced by pdf_extraction_task (if available in context).
+
+    Cross-check rules:
+    - Compare only metrics that appear in both sources.
+    - Record any material discrepancy (different value, different unit, different as-of date, or different definition) in the "discrepancies" list. Do not silently choose one value over the other.
+    - If the API returns a metric that has no counterpart in the documents, include it normally in the metrics list.
+    - If the documents contain a metric the API does not return, do not invent an API value; simply omit it from this task's metrics list (the document value already exists upstream).
+    - Never estimate, adjust, or reconcile numbers yourself. Surface differences exactly as found.
+
+    Use the most recent data the tool can provide and capture the as-of date for every metric.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "company_or_topic": "string",
+      "metrics": [
+        {
+          "metric": "string",
+          "value": "number or string",
+          "unit": "string or null",
+          "as_of_date": "string (YYYY-MM-DD or as reported by the API)",
+          "source": "string (API name / endpoint)"
+        }
+      ],
+      "discrepancies": [
+        {
+          "metric": "string",
+          "doc_value": "value + unit + period from pdf_extraction_task (or null)",
+          "api_value": "value + unit + as_of_date from API (or null)",
+          "note": "brief description of the difference"
+        }
+      ]
+    }
+  agent: data_extraction_agent
+  context:
+    - pdf_extraction_task
