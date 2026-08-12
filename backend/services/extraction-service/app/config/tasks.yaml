@@ -49,6 +49,60 @@ pdf_extraction_task:
     }
   agent: data_extraction_agent
 
+web_content_extraction_task:
+  description: >
+    Extract structured, fully sourced market data from the provided scraped web content related to {topic}.
+
+    Scraped content:
+    {scraped_content}
+
+    Extract only the following categories when they are **explicitly stated** in the text:
+    - Market size / TAM / SAM / SOM figures (must include currency, unit, and year or time reference)
+    - Growth rates and CAGRs (must include the exact time period covered)
+    - Named competitors together with any stated market share, revenue, or relative positioning metrics
+    - Revenue, funding, valuation, or other hard financial figures
+
+    Strict extraction rules (identical in spirit to document extraction):
+    - Extract a number **only** if it appears explicitly. Never calculate, derive, annualize, interpolate, extrapolate, or estimate any value.
+    - If a figure is ambiguous (unclear unit, missing year/period, conflicting values, or unclear definition), place it under "flagged_items" instead of the main lists.
+    - Every extracted item must include a precise "source_reference" set to the **source URL** (or the most specific page URL available in the scraped content).
+    - When the same metric appears multiple times, prefer the most recent or most authoritative mention; if values conflict, put the conflicting instances into flagged_items with a note.
+    - Do not invent competitors, metrics, units, or context that are not present in the content.
+    - Ignore navigation text, ads, disclaimers, and boilerplate that contain no substantive data.
+
+    Stay strictly within the provided scraped content.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Use the same schema as pdf_extraction_task, with source_reference as a URL:
+    {
+      "market_data": [
+        {
+          "metric": "string (e.g. 'Global market size', 'CAGR')",
+          "value": "number or string as stated",
+          "unit": "string (e.g. 'USD billion', '%')",
+          "year_or_period": "string (e.g. '2024', '2023-2028')",
+          "source_reference": "string (full source URL)"
+        }
+      ],
+      "competitors": [
+        {
+          "name": "string",
+          "metric": "string (e.g. 'market share', 'revenue')",
+          "value": "number or string as stated",
+          "unit": "string or null",
+          "source_reference": "string (full source URL)"
+        }
+      ],
+      "flagged_items": [
+        {
+          "raw_text": "exact snippet from the content",
+          "reason_flagged": "string explaining the ambiguity or conflict",
+          "source_reference": "string (full source URL)"
+        }
+      ]
+    }
+  agent: data_extraction_agent
+
 financial_data_task:
   description: >
     Retrieve the latest available financial and market metrics for {company_or_topic} using the financial data API tool.
