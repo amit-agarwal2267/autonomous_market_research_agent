@@ -1,0 +1,105 @@
+trend_synthesis_task:
+  description: >
+    Analyze the structured extracted data on {topic} provided below and identify 
+    only those trends and patterns that are directly supported by the data.
+
+    Input data:
+    {extracted_data}
+
+    Focus on these categories when evidence exists:
+    - Growth trajectory (market size, revenue, funding, or related metrics over time)
+    - Competitive positioning (market share, relative scale or growth among named players)
+    - Market-wide shifts (consolidation, new entrants, pricing changes, structural moves)
+
+    Rules for every trend you report:
+    - State the finding in one or two precise sentences.
+    - List the specific supporting data points, each with its value and original source.
+    - Assign confidence (high / medium / low) based on:
+        • number of independent sources,
+        • whether the underlying figures are directly stated or previously flagged/estimated,
+        • recency and definitional clarity of the data.
+    - Carry forward any “flagged”, “estimated”, or ambiguous status from the extraction 
+      stage as an explicit caveat. Do not upgrade the reliability of such data.
+    - Do not promote a single weak, ambiguous, or single-source data point into a trend. 
+      At most, record it as a low-confidence, single-source observation with clear caveats.
+    - If the data are insufficient to support a meaningful conclusion on a dimension, 
+      omit it rather than forcing an insight. Never import outside knowledge.
+
+    Intellectual honesty over narrative completeness.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "trends": [
+        {
+          "finding": "string (1–2 clear sentences)",
+          "supporting_data": [
+            {
+              "value": "string",
+              "source": "string",
+              "source_type": "document|web|financial_api"
+            }
+          ],
+          "confidence": "high|medium|low",
+          "caveats": "string or null"
+        }
+      ]
+    }
+  agent: market_analysis_agent
+
+gap_contradiction_task:
+  description: >
+    Perform a systematic data-integrity review of the structured extracted data 
+    on {topic} (same input used by trend_synthesis_task).
+
+    Input data:
+    {extracted_data}
+
+    Identify and report only the following:
+
+    1. Hard contradictions  
+       Cases where the same (or definitionally equivalent) metric for the same 
+       entity and overlapping time period is reported with different values across 
+       sources.  
+       - List every conflicting value side-by-side with its source.  
+       - Do not choose, average, or reconcile which value is “correct.”  
+       - Before classifying as a contradiction, check whether the difference is 
+         explained by different timeframes, units, geographies, or metric definitions. 
+         If it is explainable, record it as a caveat, not a contradiction.
+
+    2. Material gaps  
+       High-value categories that a professional market-research report on {topic} 
+       would reasonably be expected to cover and that are entirely absent from the 
+       provided data. Typical expected categories include: market size, growth rate / 
+       CAGR, key competitors and share, pricing, and core financials/funding.  
+       - Do not flag the absence of every conceivable niche metric.  
+       - For each gap, briefly state why its absence matters for decision-making.
+
+    Preserve any previously flagged or estimated status. Prefer over-flagging 
+    borderline cases to letting a real contradiction or critical gap pass silently.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "contradictions": [
+        {
+          "metric": "string",
+          "conflicting_values": [
+            {
+              "value": "string",
+              "source": "string"
+            }
+          ],
+          "note": "string or null (e.g. possible definitional difference)"
+        }
+      ],
+      "gaps": [
+        {
+          "missing_category": "string",
+          "why_it_matters": "string"
+        }
+      ]
+    }
+  agent: data_integrity_agent
+  context:
+    - trend_synthesis_task
