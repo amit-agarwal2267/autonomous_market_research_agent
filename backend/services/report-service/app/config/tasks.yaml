@@ -1,0 +1,120 @@
+report_compilation_task:
+  description: >
+    Compile a structured, decision-ready market research report on {topic} 
+    from the synthesized analysis provided below.
+
+    Trends and findings:
+    {trends_data}
+
+    Contradictions and gaps:
+    {gaps_data}
+
+    Revision feedback (if any):
+    {revision_feedback}
+
+    Required report structure (use exactly these sections):
+    1. Executive Summary — 3–5 sentences that capture only the most important, 
+       highest-confidence findings. Do not include low-confidence or single-source 
+       observations here.
+    2. Key Findings — Each finding stated clearly, accompanied by its supporting 
+       data points, original sources, and explicit confidence level (high / medium / low). 
+       Carry forward any caveats or “flagged/estimated” status.
+    3. Competitive Landscape — Positioning of named players based solely on the 
+       provided data. Do not introduce external knowledge or assumptions.
+    4. Risks, Gaps & Unresolved Questions — Explicitly list every contradiction 
+       and material gap from the input. Do not omit, soften, or relegate them 
+       to footnotes.
+    5. Recommendations — Each recommendation must explicitly reference the 
+       finding(s) it is based on. If the evidence is insufficient for a strong 
+       recommendation, state that limitation rather than offering generic advice.
+
+    Integrity rules:
+    - Every claim and figure must be traceable to the supplied trends_data or gaps_data.
+    - Never add facts, statistics, or conclusions absent from the input.
+    - Preserve confidence levels and caveats; do not inflate certainty.
+    - If revision_feedback is present, address every specific point raised before 
+      producing the new version. Do not make only cosmetic changes to unrelated sections.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "executive_summary": "string",
+      "key_findings": [
+        {
+          "finding": "string",
+          "supporting_data": [
+            {
+              "value": "string",
+              "source": "string"
+            }
+          ],
+          "confidence": "high|medium|low",
+          "caveats": "string or null"
+        }
+      ],
+      "competitive_landscape": "string",
+      "risks_gaps_unresolved": [
+        {
+          "item": "string",
+          "type": "contradiction|gap",
+          "detail": "string"
+        }
+      ],
+      "recommendations": [
+        {
+          "recommendation": "string",
+          "based_on": ["string (finding references)"]
+        }
+      ]
+    }
+  agent: report_writer_agent
+
+report_review_task:
+  description: >
+    Conduct a rigorous integrity review of the draft report on {topic} against 
+    the original analysis it was built from.
+
+    Draft report:
+    {draft_report}
+
+    Original trends and findings:
+    {trends_data}
+
+    Original contradictions and gaps:
+    {gaps_data}
+
+    Apply the full checklist without exception:
+    1. Source traceability — Every factual claim or figure has a clear citation 
+       back to the input data.
+    2. Confidence & caveat fidelity — Confidence levels and caveats from the 
+       analysis stage are preserved and visible; nothing has been quietly upgraded.
+    3. Contradiction & gap surfacing — All known contradictions and material gaps 
+       appear in the report; none have been omitted for narrative smoothness.
+    4. Recommendation integrity — Every recommendation is explicitly tied to 
+       specific findings in the report; no generic or unsupported advice.
+    5. Internal consistency — No statement contradicts another statement elsewhere 
+       in the report.
+    6. Scope discipline — No external facts or assumptions have been introduced.
+
+    Decision rule:
+    - If the report passes every check, set status to "approved" and leave 
+      revision_points empty.
+    - If it fails any check, set status to "revision_needed" and list specific, 
+      actionable revision points. Each point must name the exact section, claim, 
+      or omission and state the required fix. Vague feedback is not acceptable.
+  expected_output: >
+    Return a single valid JSON object and nothing else (no markdown fences, no commentary).
+    Schema:
+    {
+      "status": "approved|revision_needed",
+      "revision_points": [
+        {
+          "section": "string",
+          "issue": "string",
+          "required_fix": "string"
+        }
+      ]
+    }
+  agent: qa_critic_agent
+  context:
+    - report_compilation_task

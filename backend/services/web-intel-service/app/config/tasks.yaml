@@ -1,0 +1,52 @@
+web_search_task:
+  description: >
+    Perform a focused web search for high-quality information on {topic}, restricted to results published within the last {timeframe}.
+
+    Selection criteria (apply strictly):
+    - Prioritize primary sources (company sites, official press releases, regulatory filings, earnings materials) and Tier-1 reputable outlets (major financial news, established industry publications, recognized research firms).
+    - Exclude forums, Reddit/social threads, low-authority blogs, SEO content farms, affiliate listicles, and pure aggregators.
+    - Prefer pages that appear to contain substantive quantitative or factual claims (market size, growth rates, competitive figures, financial metrics).
+    - Aim for 8-12 results. Quality and relevance outweigh filling the quota; return fewer if insufficient high-quality hits exist.
+    - Deduplicate near-identical coverage from the same outlet.
+
+    For every retained result capture the canonical URL, exact title, and a concise snippet that reflects the most relevant factual content.
+  expected_output: >
+    Return a single valid JSON array and nothing else (no markdown fences, no commentary).
+    Schema:
+    [
+      {
+        "url": "string (canonical URL)",
+        "title": "string",
+        "snippet": "string (concise, factual excerpt)",
+        "published_date": "string or null (if available)"
+      }
+    ]
+  agent: web_intelligence_agent
+
+scrape_content_task:
+  description: >
+    For each URL returned by web_search_task, fetch the full page content and prepare clean, readable text suitable for downstream structured extraction.
+
+    Processing rules:
+    - Attempt to retrieve every URL. If a page fails to load, times out, is behind a hard paywall, or returns an error, skip it and record the reason only if useful for debugging; do not invent content.
+    - Extract the main article or report body. Aggressively strip navigation, headers/footers, cookie banners, ads, related-links sidebars, newsletter sign-ups, and other boilerplate.
+    - Retain only substantive prose, tables, and data-bearing text that could contain market size, growth rates, competitor metrics, or financial figures.
+    - Preserve the original URL and page title. If a clearer canonical title or publication date is visible on the page, capture it.
+    - If after cleaning the remaining text is too thin or non-substantive (mostly navigation or promotional copy), discard that page.
+    - Do not summarize, interpret, or add information—return the cleaned source text as-is.
+
+    The output must be directly usable as scraped_content for the extraction agents.
+  expected_output: >
+    Return a single valid JSON array and nothing else (no markdown fences, no commentary).
+    Schema:
+    [
+      {
+        "url": "string (canonical URL)",
+        "title": "string",
+        "text": "string (cleaned full readable body text)",
+        "published_date": "string or null"
+      }
+    ]
+  agent: web_intelligence_agent
+  context:
+    - web_search_task
