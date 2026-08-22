@@ -10,6 +10,14 @@ An autonomous, self-critiquing research agent that plans, researches, analyzes, 
 
 The agent runs a plan → research → analyze → critique loop using LangGraph, calling out to tools for live data, and only produces a final report once its own critique step judges the research sufficient.
 
+## Successful Test Run
+
+```
+uv run test.py
+```
+
+![Test Run](assets/screenshots/Screenshot%20from%202026-08-22%2011-29-26.png)
+
 ## Tech Stack
 
 - **Python** — core language
@@ -26,7 +34,9 @@ The LLM provider and model are configured entirely through environment variables
 
 ## Status
 
-Currently under testing in a local environment. Development has hit LLM provider rate limits during test runs, so end-to-end validation is still in progress. Testing will resume and this README will be updated once the full pipeline is verified.
+- Successfully tested the agentic workflow.
+- Building UI for better interaction using Streamlit.
+- Trying to add attachments from the user.
 
 ## Resources
 
