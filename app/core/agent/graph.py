@@ -32,7 +32,6 @@ def build_graph(connector=None):
 
     graph.set_entry_point("plan")
     graph.add_edge("plan", "researcher")
-    graph.add_edge("researcher", "analyze")
     graph.add_edge("analyze", "critique")
 
     graph.add_conditional_edges(
